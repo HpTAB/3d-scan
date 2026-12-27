@@ -18,7 +18,7 @@ button,.btn{font:inherit;font-weight:600;min-height:46px;padding:9px 18px;border
 #file:focus-visible+*,.go:has(#file:focus-visible) .btn,:focus-visible{outline:3px solid var(--white);outline-offset:3px}
 .sel{font-size:15px}select{display:block;font:inherit;font-size:16px;min-height:46px;margin-top:3px;padding:8px 10px;border:0;border-radius:9px;background:var(--deep);color:var(--white)}
 #err{background:var(--white);color:#8d1409;padding:12px 14px;border-radius:9px;margin-top:18px}
-.item{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid #a4524a}.item div{flex:1 1 170px}.item small{display:block;font-size:14px;color:#f4d9d4}
+.item{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid #a4524a}#upp{margin-top:22px}.item progress{margin:8px 0 2px}.item div{flex:1 1 170px}.item small{display:block;font-size:14px;color:#f4d9d4}
 #work{position:fixed;inset:auto 0 0;background:var(--red);padding:28px 0 max(28px,env(safe-area-inset-bottom))}
 progress{width:100%;height:12px;margin:6px 0 10px;accent-color:var(--ochre);appearance:none;border:0;border-radius:6px;overflow:hidden;background:var(--deep)}
 progress::-webkit-progress-bar{background:var(--deep)}progress::-webkit-progress-value{background:var(--ochre)}progress::-moz-progress-bar{background:var(--ochre)}

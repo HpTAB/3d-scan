@@ -4,7 +4,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { Walker, glow, lit, meshes } from './walk.js';
 import { zip } from './pack.js';
 import { page } from './export.js';
-import { canLink, repo, token, connect, publish, unpublish, suggest, link, gallery, live } from './lank.js';
+import { canLink, repo, token, connect, prepare, upload, unpublish, suggest, link, gallery, live } from './lank.js';
 
 const $ = id => document.getElementById(id);
 const h = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k.filter(x => x !== null && x !== false)); return e; };
@@ -98,7 +98,8 @@ const db = new Promise((ok, no) => { const r = indexedDB.open('scan3d', 1); r.on
 db.catch(() => {});
 const tx = async (mode, f) => { const t = (await db).transaction(['meta', 'cloud'], mode), r = f(t.objectStore('meta'), t.objectStore('cloud')); return new Promise((ok, no) => { t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 
-const open = async m => { const c = await tx('readonly', (x, y) => y.get(m.id)); show({ ...m, ...c }); };
+/** Läser allt på nytt, eftersom modellen kan ha lagts ut sedan listan ritades. */
+const open = async m => { const c = await tx('readonly', (x, y) => y.get(m.id)), now = await tx('readonly', x => x.get(m.id)); show({ ...now, ...c }); };
 async function list() {
   let a = [];
   try { a = await tx('readonly', m => m.getAll()); } catch { /* privat läge: visa bara filvalet */ }
@@ -106,7 +107,7 @@ async function list() {
   $('saved').replaceChildren(...(a.length ? [h('h2', {}, 'Modeller i telefonen')] : []), ...a.map(m => {
     const del = h('button', { textContent: 'Ta bort', onclick: async () => {
       if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Säker? Tryck igen'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Ta bort'; }, 4000); return; }
-      await tx('readwrite', (x, y) => { x.delete(m.id); y.delete(m.id); }); list();
+      await quit(m.id); await tx('readwrite', (x, y) => { x.delete(m.id); y.delete(m.id); }); list();
     } });
     return h('div', { className: 'item' }, h('div', {}, m.name, h('small', {}, `${new Date(m.id).toLocaleDateString('sv-SE')}, ${fmt(m.report.points)} punkter`)),
       h('button', { className: 'main', textContent: 'Visa', onclick: () => open(m) }), h('button', { textContent: 'Dela', onclick: async () => { await open(m); exporting(); } }), del);
@@ -116,14 +117,45 @@ async function list() {
 /* ---------- Bearbetning ---------- */
 const screen = n => { for (const s of ['home', 'work', 'view']) $(s).hidden = s !== n; document.body.classList.toggle('viewing', n === 'view'); if (n !== 'view') { cur = null; marks.clear(); labels = []; $('labels').replaceChildren(); orbit.enabled = false; } else orbit.enabled = true; };
 const fail = t => { screen('home'); $('err').textContent = t; $('err').hidden = false; $('err').scrollIntoView({ block: 'center' }); };
-const stop = () => { worker?.terminate(); worker = null; lock?.release?.().catch(() => {}); lock = null; };
+const stop = () => { worker?.terminate(); worker = null; awake(); };
+/** Håller skärmen tänd så länge något räknas eller skickas. Telefonen släpper låset själv när appen göms. */
+async function awake() {
+  const need = () => !document.hidden && (worker || packing || [...ups.values()].some(u => u.on));
+  if (!need()) { lock?.release().catch(() => {}); lock = null; return; }
+  if (lock) return;
+  try { const l = await navigator.wakeLock.request('screen'); if (lock || !need()) { l.release().catch(() => {}); return; } lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch { /* äldre telefon */ }
+}
+
+/* ---------- Uppladdning. Varje skickad bit sparas, så att den kan fortsätta efter att appen stängts ---------- */
+const ups = new Map();      // modellens id: { mid, job, parts, on, msg, error }
+const share = u => u.job.done.filter(Boolean).length / u.parts.length;
+function tell(u) {
+  const live = [...ups.values()]; $('upp').hidden = !live.length;
+  $('upp').replaceChildren(...live.map(x => h('div', { className: 'item' }, h('div', {}, x.job.title, h('small', {}, x.error || `${x.msg || 'Laddar upp'}, ${fmt(100 * share(x))} %`), h('progress', { value: share(x), max: 1, ariaLabel: 'Uppladdning' })), x.error && h('button', { className: 'main', textContent: 'Fortsätt', onclick: async () => { const m = await tx('readonly', a => a.get(x.mid)); if (m) { await open(m); exporting(); } } }))));
+  u.show?.();
+}
+async function ship(u) {
+  if (u.on) return; u.on = true; u.error = ''; awake(); tell(u);
+  const note = () => tx('readwrite', (a, b) => { b.put({ mid: u.mid, job: u.job }, 'lage:' + u.mid); }).catch(() => {}), alive = () => ups.get(u.mid) === u;
+  try {
+    const pub = await upload(u.job, u.parts, async () => { u.msg = ''; await note(); tell(u); }, t => { u.msg = t; tell(u); }, alive);
+    if (cur?.id === u.mid) cur.pub = pub;
+    await tx('readwrite', (a, b) => { b.delete('upp:' + u.mid); b.delete('lage:' + u.mid); const g = a.get(u.mid); g.onsuccess = () => { if (g.result) a.put({ ...g.result, pub }); }; }).catch(() => {});
+    ups.delete(u.mid); u.done = pub;
+  } catch (e) { if (!e.stopped) { console.error(e); u.error = e.message; } }
+  u.on = false; awake(); if (u.done || alive()) tell(u);
+}
+const quit = async mid => { ups.delete(mid); $('upp').hidden = !ups.size; await tx('readwrite', (a, b) => { b.delete('upp:' + mid); b.delete('lage:' + mid); }).catch(() => {}); };
+async function resume() {
+  let a = []; try { a = await tx('readonly', (x, y) => y.getAll(IDBKeyRange.bound('lage:', 'lage:~'))); } catch { return; }
+  for (const { mid, job } of a) { if (ups.has(mid)) continue; const parts = await tx('readonly', (x, y) => y.get('upp:' + mid)); if (!parts) { quit(mid); continue; } const u = { mid, job, parts }; ups.set(mid, u); ship(u); }
+}
 
 $('file').onchange = async () => {
   const f = $('file').files[0]; $('file').value = '';
   if (!f) return;
   $('err').hidden = true; screen('work'); scrollTo(0, 0); $('w-bar').value = 0; $('w-msg').textContent = 'Öppnar inspelningen';
-  navigator.wakeLock?.request('screen').then(l => { if (worker) lock = l; else l.release(); }).catch(() => {});
-  worker = new Worker(new URL('engine.js', import.meta.url));
+  worker = new Worker(new URL('engine.js', import.meta.url)); awake();
   worker.onerror = e => { stop(); fail(`Beräkningen kunde inte startas. ${e.message || ''}`); };
   worker.onmessage = async ({ data: d }) => {
     if (d.progress !== undefined) { $('w-bar').value = d.progress; $('w-msg').textContent = d.message; return; }
@@ -242,7 +274,7 @@ async function exporting() {
   const name = h('input', { id: 'x-name', value: m.name, maxLength: 80 }), note = h('p', { role: 'status' }), box = h('div'), err = e => { console.error(e); note.textContent = e?.code === 'declined' ? 'Filen sparades inte.' : e?.message || `Det gick inte (${e?.code || e}).`; };
   const field = [h('label', { htmlFor: 'x-name' }, 'Rubrik som besökaren ser'), name], warn = h('p', { className: 'warn' }, 'Alla som får länken eller filen ser hela modellen och fotona. Kontrollera att inget privat syns.');
   const make = back => page({ back, title: name.value.trim() || m.name, parts: m.parts, eye: r.eye || { p: r.lo.map((v, i) => (v + r.hi[i]) / 2), d: [0, 0, -1] }, lo: r.lo, hi: r.hi, glow: glow.value }, cropper(m.parts), t => { note.textContent = t; });
-  const run = async f => { const all = [...$('sheet').querySelectorAll('button')]; all.forEach(b => { b.disabled = true; }); packing = true; try { await f(); } catch (e) { err(e); } packing = false; all.forEach(b => { b.disabled = false; }); };
+  const run = async f => { const all = [...$('sheet').querySelectorAll('button')]; all.forEach(b => { b.disabled = true; }); packing = true; awake(); try { await f(); } catch (e) { err(e); } packing = false; awake(); all.forEach(b => { b.disabled = false; }); };
   const store = (what, done) => run(async () => {
     const dl = await saver(); if (!dl) throw Error('Filer kan inte sparas i den här visningen.');
     const f = await what(); packing = false; note.textContent = `Filen är klar, ${fmt(f.data.size / 1e6, 1)} MB.`; await dl.save(f); note.textContent = 'Filen är sparad.'; done?.();
@@ -271,11 +303,21 @@ async function exporting() {
     idea.onclick = () => { pw.value = suggest(); }; off.onclick = () => { token.set(''); note.textContent = 'Telefonen är frånkopplad.'; off.remove(); };
     const send = () => run(async () => {
       const title = name.value.trim() || m.name, password = pw.value.trim(); if (password && password.length < 8) throw Error('Lösenordet behöver minst 8 tecken. Låsta filer går att hämta, så korta lösenord kan knäckas.');
-      const f = await make(true), thumb = password ? null : await photo(m); note.textContent = password ? 'Låser och lägger ut modellen' : 'Lägger ut modellen';
-      m.pub = { ...await publish({ title, info: new Date(m.id).toLocaleDateString('sv-SE'), html: f, thumb, password }, old), title }; if (cur === m) save(); else { const { pos, col, parts, stored, ...x } = m; await tx('readwrite', a => { a.put(x); }); } note.textContent = ''; if (cur === m) out(!!old);
+      const f = await make(true), thumb = password ? null : await photo(m); note.textContent = password ? 'Låser modellen' : 'Gör klart modellen'; await new Promise(ok => setTimeout(ok, 50));
+      const { job, parts } = await prepare({ title, info: new Date(m.id).toLocaleDateString('sv-SE'), html: f, thumb, password }, old), u = { mid: m.id, job, parts };
+      ups.set(m.id, u); await tx('readwrite', (x, y) => { y.put(parts, 'upp:' + m.id); y.put({ mid: m.id, job }, 'lage:' + m.id); }).catch(() => {}); note.textContent = '';
+      ship(u); if (cur === m) going(u);
     });
     go.onclick = () => { if (token.get()) send(); else { const t = name.value; setup(() => { form(); name.value = t; $('x-pw').value = pw.value; box.querySelector('.big').click(); }); } };
     box.replaceChildren(P('Modellen läggs i galleriet på din hemsida.'), ...field, h('label', { htmlFor: 'x-pw' }, 'Lösenord för den här modellen'), pw, idea, go, note, h('p', { className: 'warn' }, 'Utan lösenord kan alla se modellen och fotona. Rubriken syns alltid.'), keep, h('br'), pts, ...(token.get() ? [h('br'), off] : []));
+  }
+  /** Medan modellen laddas upp. Den fortsätter även om panelen stängs. */
+  function going(u) {
+    const old = !!m.pub, bar = h('progress', { max: 1, ariaLabel: 'Uppladdning' }), t = h('p', { role: 'status' }), on = big('Fortsätt'), no = small('Avbryt uppladdningen');
+    on.onclick = () => { if (token.get()) ship(u); else setup(() => { going(u); ship(u); }); }; no.onclick = async () => { await quit(m.id); if (m.pub) out(true); else form(); };
+    const again = small('Koppla telefonen med en ny kod'); again.onclick = () => setup(() => { going(u); ship(u); });
+    u.show = () => { if (u.done) { if (t.isConnected) { m.pub = u.done; out(old); } return; } bar.value = share(u); t.textContent = u.error || `${u.msg || 'Laddar upp'}, ${fmt(100 * share(u))} % av ${fmt(u.job.size / 1e6, 1)} MB`; on.hidden = again.hidden = !u.error; };
+    box.replaceChildren(P(B(u.job.title)), bar, t, on, again, P('Skärmen hålls tänd. Du kan använda appen under tiden. Byter du app eller låser telefonen pausas uppladdningen och fortsätter när du öppnar appen igen.'), no); u.show();
   }
   function out(again) {
     const s = m.pub, u = link(s), url = h('input', { id: 'x-lank', value: u, readOnly: true, onfocus: () => url.select() }), send = big('Skicka länken'), copy = h('button', { textContent: 'Kopiera länken' }), edit = h('button', { textContent: 'Ändra' }), see = h('a', { href: gallery(), target: '_blank', rel: 'noopener' }, 'Se galleriet'), del = small('Ta bort från hemsidan');
@@ -288,7 +330,7 @@ async function exporting() {
   }
   $('sheet').replaceChildren(h('h2', {}, 'Dela modellen'), box);
   if (!m.parts?.length) box.replaceChildren(P('Den här modellen är sparad med en äldre version. Gå tillbaka och välj inspelningens ZIP-fil igen, så går den att dela.'), note, pts);
-  else if (!canLink) asFile(); else if (m.pub) out(true); else form();
+  else if (!canLink) asFile(); else if (ups.has(m.id)) going(ups.get(m.id)); else if (m.pub) out(true); else form();
 }
 /** Bild till galleriet: startvyn, utan mått och knappar. */
 async function photo(m) {
@@ -304,6 +346,6 @@ function ply(m) {
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { d.setFloat32(15 * i + 4 * k, m.pos[3 * i + k], true); b[15 * i + 12 + k] = m.col[3 * i + k]; }
   return new Blob([head, b], { type: 'application/octet-stream' });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && worker) navigator.wakeLock?.request('screen').then(l => { lock = l; }).catch(() => {}); });
+document.addEventListener('visibilitychange', awake);
 if (canLink) navigator.storage?.persist?.().catch(() => {});
-orbit.enabled = false; cottage(); list();
+orbit.enabled = false; cottage(); list(); if (canLink) resume();
