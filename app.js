@@ -252,9 +252,10 @@ async function exporting() {
   const keep = small('Spara som fil i stället'); keep.onclick = () => store(html);
 
   function asFile() {
-    const web = big('Spara filen'), next = h('div', { hidden: true }, P(B('Gör så här för att få en länk:')), h('ol', {}, LI('Skicka filen till Claude i chatten och skriv: gör en länk av den här.'), LI('Öppna länken du får, tryck på dela-ikonen och välj vem som får se.'), LI('Skicka länken. Den som får den trycker bara på länken.')));
+    const web = big('Spara filen'), next = h('div', { hidden: true }, P(B('Filen är sparad. Skicka den till Claude i chatten.')), P('Skriv ', B('lägg ut i galleriet'), ' om alla ska få se den, eller ', B('gör en privat länk'), ' om bara några ska det.'));
+    const own = small('Skapa länkar själv (kräver GitHub-kod)'); own.onclick = setup;
     web.onclick = () => store(html, () => { note.textContent = ''; next.hidden = false; next.scrollIntoView({ block: 'nearest' }); });
-    box.replaceChildren(P('Andra kan gå omkring i modellen i sin webbläsare. Först sparar du den som en fil.'), ...field, web, note, next, warn, pts);
+    box.replaceChildren(P('Andra kan gå omkring i modellen i sin webbläsare. Spara den som en fil, så hjälper Claude dig att lägga ut den.'), ...field, web, note, next, warn, pts, ...(canLink ? [h('br'), own] : []));
   }
   function setup() {
     const inp = h('input', { id: 'x-kod', type: 'password', autocomplete: 'off', placeholder: 'github_pat_' }), go = big('Koppla'), to = `https://github.com/settings/personal-access-tokens/new?name=3D-Scan&target_name=${repo.split('/')[0]}&expires_in=365&contents=write`;
@@ -278,7 +279,7 @@ async function exporting() {
   }
   $('sheet').replaceChildren(h('h2', {}, 'Dela modellen'), box);
   if (!m.parts?.length) box.replaceChildren(P('Den här modellen är sparad med en äldre version. Gå tillbaka och välj inspelningens ZIP-fil igen, så går den att dela.'), note, pts);
-  else if (!canLink) asFile(); else if (m.share) shared(); else if (token.get()) ready(); else setup();
+  else if (!canLink) asFile(); else if (m.share) shared(); else if (token.get()) ready(); else asFile();
 }
 function ply(m) {
   const n = m.pos.length / 3, head = new TextEncoder().encode(['ply', 'format binary_little_endian 1.0', 'comment HP Trading 3D Scan', 'comment units metres, Y up', 'comment geometry_class measured', ...(m.report.synthetic ? ['comment SYNTHETIC TEST DATA'] : []), `element vertex ${n}`, ...['x', 'y', 'z'].map(k => 'property float ' + k), ...['red', 'green', 'blue'].map(k => 'property uchar ' + k), 'end_header', ''].join('\n'));
