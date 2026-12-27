@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>3D Scan mobil</title>
+<meta name="claude:search" content="Mobilapp på svenska som gör en färgsatt 3D-modell av en LiDAR-inspelning från Stray Scanner. Man väljer inspelningens ZIP-fil, telefonen bygger en yta med foton från filmen och man kan gå omkring i den med en styrspak, mäta avstånd i meter och spara den som en webbsida för andra. Allt räknas i telefonen. Röd och himmelsblå sida med en liten stuga av punkter.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lager" content="HpTAB/3d-scan">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data: https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="3D Scan"><link rel="apple-touch-icon" href="ikon.png"><link rel="icon" href="ikon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="3D-vy. Dra för att vrida, nyp för att zooma."></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<main id="home">
+  <div class="air"></div>
+  <section class="field">
+    <div class="in">
+      <h1>3D Scan mobil</h1>
+      <p>Välj en ZIP-fil från Stray Scanner. Modellen räknas fram här i telefonen och inspelningen laddas inte upp.</p>
+      <div class="go">
+        <label class="btn main" for="file">Välj inspelning</label>
+        <input id="file" type="file" accept=".zip,application/zip,application/x-zip-compressed">
+        <label class="sel" for="detail">Detaljnivå
+          <select id="detail"><option value="0.03">Grov, snabbast</option><option value="0.02" selected>Normal</option><option value="0.01">Fin, små rum</option></select>
+        </label>
+      </div>
+      <p id="err" role="alert" hidden></p>
+      <div id="saved"></div>
+      <h2>Så gör du en inspelning</h2>
+      <ul>
+        <li>Ställ in 15 fps i Stray Scanner. Tänd alla lampor och be andra gå ut ur bild.</li>
+        <li>Ta ett rum i taget, 1 till 3 minuter. Gå långsamt och håll 1 till 3 meter till ytorna.</li>
+        <li>Ta små steg i sidled i stället för att stå still och vrida dig. Då får appen djup från flera håll.</li>
+        <li>Gå först längs väggarna, sedan runt möblerna. Filma bakom och bredvid dem, annars blir det glipor där.</li>
+        <li>Få med golv, tak och hörn, och sluta där du började.</li>
+        <li>Fönster, speglar och blanka ytor blir ofta hål. Det går inte att undvika.</li>
+        <li>Dela inspelningen och spara den i Filer. Blir det en mapp: håll på den och välj Komprimera.</li>
+        <li>Mät en vägg med måttband, så kan du kontrollera modellen.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<section id="work" hidden>
+  <div class="in">
+    <h1 id="w-title">Bygger modellen</h1>
+    <progress id="w-bar" max="1" value="0"></progress>
+    <p id="w-msg" role="status"></p>
+    <p>Håll sidan öppen och skärmen tänd tills det är klart.</p>
+    <button id="w-stop">Avbryt</button>
+  </div>
+</section>
+
+<section id="view" hidden>
+  <header><button id="back">Tillbaka</button><strong id="v-name"></strong><button id="about">Kvalitet</button></header>
+  <div id="stick" hidden><i></i></div>
+  <p id="hint" role="status"></p>
+  <div id="sheet" hidden></div>
+  <footer>
+    <div class="tools"><button id="walk" class="main" aria-pressed="false">Gå in</button><button id="again">Till start</button><button id="measure" aria-pressed="false">Mät</button><button id="share">Dela</button></div>
+    <div class="tools out"><button id="reset">Utifrån</button><button id="top">Uppifrån</button><button id="kind" aria-pressed="false">Punkter</button></div>
+    <div class="tools out"><label for="cut">Snitthöjd<input id="cut" type="range" min="0" max="100" value="100"></label><label for="dot" id="dotl">Punktstorlek<input id="dot" type="range" min="1" max="6" step="0.5" value="2"></label></div>
+  </footer>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
