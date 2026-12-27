@@ -258,7 +258,7 @@ async function exporting() {
   }
   /** Engångskopplingen. Fortsätter med det man höll på med när den är klar. */
   function setup(then) {
-    const inp = h('input', { id: 'x-kod', type: 'password', autocomplete: 'off', placeholder: 'github_pat_' }), go = big('Klistra in koden'), to = `https://github.com/settings/personal-access-tokens/new?name=3D-Scan&target_name=${repo.split('/')[0]}&expires_in=366&contents=write`;
+    const inp = h('input', { id: 'x-kod', type: 'password', autocomplete: 'off', placeholder: 'github_pat_' }), go = big('Klistra in koden'), to = `https://github.com/settings/personal-access-tokens/new?name=3D-Scan-${Date.now().toString(36).slice(-5)}&target_name=${repo.split('/')[0]}&expires_in=366&contents=write`;
     const use = () => run(async () => { const t = inp.value.trim(); if (!t.startsWith('github_pat_')) throw Error('Det där är inte koden. Den börjar med github_pat_'); note.textContent = 'Kontrollerar koden'; await connect(t); inp.value = ''; note.textContent = ''; setTimeout(then); });
     go.onclick = async () => { if (!inp.value) try { inp.value = await navigator.clipboard.readText(); } catch { /* klistra in för hand */ } if (inp.value) use(); else { note.textContent = 'Håll fingret i rutan och välj Klistra in.'; inp.focus(); } };
     inp.oninput = () => { go.textContent = 'Koppla'; };
