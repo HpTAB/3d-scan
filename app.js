@@ -4,7 +4,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { Walker, glow, lit, meshes } from './walk.js';
 import { zip } from './pack.js';
 import { page } from './export.js';
-import { canLink, repo, token, connect, upload, remove, link, live } from './lank.js';
+import { canLink, repo, token, connect, publish, unpublish, suggest, link, gallery, live } from './lank.js';
 
 const $ = id => document.getElementById(id);
 const h = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k.filter(x => x !== null && x !== false)); return e; };
@@ -241,7 +241,7 @@ async function exporting() {
   const P = (...k) => h('p', {}, ...k), LI = (...k) => h('li', {}, ...k), B = t => h('strong', {}, t), big = t => h('button', { className: 'main big', textContent: t }), small = t => h('button', { className: 'link', textContent: t });
   const name = h('input', { id: 'x-name', value: m.name, maxLength: 80 }), note = h('p', { role: 'status' }), box = h('div'), err = e => { console.error(e); note.textContent = e?.code === 'declined' ? 'Filen sparades inte.' : e?.message || `Det gick inte (${e?.code || e}).`; };
   const field = [h('label', { htmlFor: 'x-name' }, 'Rubrik som besökaren ser'), name], warn = h('p', { className: 'warn' }, 'Alla som får länken eller filen ser hela modellen och fotona. Kontrollera att inget privat syns.');
-  const make = () => page({ title: name.value.trim() || m.name, parts: m.parts, eye: r.eye || { p: r.lo.map((v, i) => (v + r.hi[i]) / 2), d: [0, 0, -1] }, lo: r.lo, hi: r.hi, glow: glow.value }, cropper(m.parts), t => { note.textContent = t; });
+  const make = back => page({ back, title: name.value.trim() || m.name, parts: m.parts, eye: r.eye || { p: r.lo.map((v, i) => (v + r.hi[i]) / 2), d: [0, 0, -1] }, lo: r.lo, hi: r.hi, glow: glow.value }, cropper(m.parts), t => { note.textContent = t; });
   const run = async f => { const all = [...$('sheet').querySelectorAll('button')]; all.forEach(b => { b.disabled = true; }); packing = true; try { await f(); } catch (e) { err(e); } packing = false; all.forEach(b => { b.disabled = false; }); };
   const store = (what, done) => run(async () => {
     const dl = await saver(); if (!dl) throw Error('Filer kan inte sparas i den här visningen.');
@@ -253,33 +253,50 @@ async function exporting() {
 
   function asFile() {
     const web = big('Spara filen'), next = h('div', { hidden: true }, P(B('Filen är sparad. Skicka den till Claude i chatten.')), P('Skriv ', B('lägg ut i galleriet'), ' om alla ska få se den, eller ', B('gör en privat länk'), ' om bara några ska det.'));
-    const own = small('Skapa länkar själv (kräver GitHub-kod)'); own.onclick = setup;
     web.onclick = () => store(html, () => { note.textContent = ''; next.hidden = false; next.scrollIntoView({ block: 'nearest' }); });
-    box.replaceChildren(P('Andra kan gå omkring i modellen i sin webbläsare. Spara den som en fil, så hjälper Claude dig att lägga ut den.'), ...field, web, note, next, warn, pts, ...(canLink ? [h('br'), own] : []));
+    box.replaceChildren(P('Andra kan gå omkring i modellen i sin webbläsare. Spara den som en fil, så hjälper Claude dig att lägga ut den.'), ...field, web, note, next, warn, pts);
   }
-  function setup() {
-    const inp = h('input', { id: 'x-kod', type: 'password', autocomplete: 'off', placeholder: 'github_pat_' }), go = big('Koppla'), to = `https://github.com/settings/personal-access-tokens/new?name=3D-Scan&target_name=${repo.split('/')[0]}&expires_in=365&contents=write`;
-    go.onclick = () => run(async () => { const t = inp.value.trim(); if (!t) throw Error('Klistra in koden först.'); note.textContent = 'Kontrollerar koden'; await connect(t); inp.value = ''; note.textContent = ''; ready(); });
-    box.replaceChildren(P(B('Koppla delningen, en gång')), h('ol', {}, LI(h('a', { href: to, target: '_blank', rel: 'noopener' }, 'Öppna GitHub'), ' och logga in.'), LI('Under Repository access: välj ', B('Only select repositories'), ' och sedan ', B(repo.split('/')[1]), '.'), LI('Under Permissions ska ', B('Contents'), ' stå på ', B('Read and write'), '.'), LI('Tryck på Generate token, kopiera koden och klistra in den här.')),
-      h('label', { htmlFor: 'x-kod' }, 'Kod från GitHub'), inp, go, note, P('Koden sparas bara i den här telefonen. Skicka den aldrig till någon.'), keep, h('br'), pts);
+  /** Engångskopplingen. Fortsätter med det man höll på med när den är klar. */
+  function setup(then) {
+    const inp = h('input', { id: 'x-kod', type: 'password', autocomplete: 'off', placeholder: 'github_pat_' }), go = big('Klistra in koden'), to = `https://github.com/settings/personal-access-tokens/new?name=3D-Scan&target_name=${repo.split('/')[0]}&expires_in=366&contents=write`;
+    const use = () => run(async () => { const t = inp.value.trim(); if (!t.startsWith('github_pat_')) throw Error('Det där är inte koden. Den börjar med github_pat_'); note.textContent = 'Kontrollerar koden'; await connect(t); inp.value = ''; note.textContent = ''; setTimeout(then); });
+    go.onclick = async () => { if (!inp.value) try { inp.value = await navigator.clipboard.readText(); } catch { /* klistra in för hand */ } if (inp.value) use(); else { note.textContent = 'Håll fingret i rutan och välj Klistra in.'; inp.focus(); } };
+    inp.oninput = () => { go.textContent = 'Koppla'; };
+    box.replaceChildren(P(B('Koppla telefonen. Görs bara en gång.')), h('ol', {}, LI(h('a', { href: to, target: '_blank', rel: 'noopener' }, 'Öppna GitHub'), '. Det mesta är redan ifyllt.'), LI('Välj ', B('Only select repositories'), ', tryck på ', B('Select repositories'), ' och välj ', B(repo.split('/')[1]), '.'), LI('Tryck på ', B('Generate token'), ' längst ner, bekräfta och kopiera koden.'), LI('Kom tillbaka hit och tryck på knappen.')),
+      go, h('label', { htmlFor: 'x-kod' }, 'Kod'), inp, note, P('Koden sparas bara i telefonen. Skicka den aldrig till någon.'));
   }
-  function ready() {
-    const go = big('Skapa länk'), off = small('Koppla från GitHub'); off.onclick = () => { token.set(''); setup(); };
-    go.onclick = () => run(async () => { const f = await make(); note.textContent = 'Lägger upp modellen'; m.share = await upload(f); if (cur === m) save(); note.textContent = ''; shared(); });
-    box.replaceChildren(P('Du får en länk som vem som helst kan öppna i sin webbläsare och gå omkring i modellen.'), ...field, go, note, warn, keep, h('br'), pts, h('br'), off);
+  function form() {
+    const old = m.pub, go = big(old ? 'Uppdatera' : 'Lägg ut'), pw = h('input', { id: 'x-pw', value: old?.password || '', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: 'Tomt: öppen för alla', maxLength: 60 }), idea = small('Föreslå ett lösenord'), off = small('Koppla från telefonen');
+    if (old) name.value = old.title;
+    idea.onclick = () => { pw.value = suggest(); }; off.onclick = () => { token.set(''); note.textContent = 'Telefonen är frånkopplad.'; off.remove(); };
+    const send = () => run(async () => {
+      const title = name.value.trim() || m.name, password = pw.value.trim(); if (password && password.length < 8) throw Error('Lösenordet behöver minst 8 tecken. Låsta filer går att hämta, så korta lösenord kan knäckas.');
+      const f = await make(true), thumb = password ? null : await photo(m); note.textContent = password ? 'Låser och lägger ut modellen' : 'Lägger ut modellen';
+      m.pub = { ...await publish({ title, info: new Date(m.id).toLocaleDateString('sv-SE'), html: f, thumb, password }, old), title }; if (cur === m) save(); else { const { pos, col, parts, stored, ...x } = m; await tx('readwrite', a => { a.put(x); }); } note.textContent = ''; if (cur === m) out(!!old);
+    });
+    go.onclick = () => { if (token.get()) send(); else { const t = name.value; setup(() => { form(); name.value = t; $('x-pw').value = pw.value; box.querySelector('.big').click(); }); } };
+    box.replaceChildren(P('Modellen läggs i galleriet på din hemsida.'), ...field, h('label', { htmlFor: 'x-pw' }, 'Lösenord för den här modellen'), pw, idea, go, note, h('p', { className: 'warn' }, 'Utan lösenord kan alla se modellen och fotona. Rubriken syns alltid.'), keep, h('br'), pts, ...(token.get() ? [h('br'), off] : []));
   }
-  function shared() {
-    const s = m.share, u = link(s), out = h('input', { id: 'x-lank', value: u, readOnly: true, onfocus: () => out.select() }), send = big('Skicka länken'), copy = h('button', { textContent: 'Kopiera' }), see = h('a', { href: u, target: '_blank', rel: 'noopener' }, 'Öppna'), del = small('Ta bort länken');
-    const clip = async () => { try { await navigator.clipboard.writeText(u); } catch { out.focus(); out.select(); document.execCommand('copy'); } copy.textContent = 'Kopierad'; };
-    copy.onclick = clip; send.onclick = async () => { if (!navigator.share) return clip(); try { await navigator.share({ title: name.value.trim() || m.name, url: u }); } catch (e) { if (e.name !== 'AbortError') clip(); } };
-    del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Säker? Länken slutar fungera för alla. Tryck igen'; return; } run(async () => { await remove(s); delete m.share; if (cur === m) save(); note.textContent = 'Länken är borttagen. Den kan fungera någon minut till.'; ready(); }); };
-    const state = h('p', { role: 'status' }, 'Länken är klar om någon minut. Du kan skicka den redan nu.');
-    box.replaceChildren(state, h('label', { htmlFor: 'x-lank' }, 'Din länk'), out, send, h('div', { className: 'pair' }, copy, see), note, warn, del, h('br'), keep, h('br'), pts);
-    live(s, () => state.isConnected).then(ok => { state.textContent = ok ? 'Länken fungerar.' : 'Länken fungerar inte än. Prova igen om en stund.'; });
+  function out(again) {
+    const s = m.pub, u = link(s), url = h('input', { id: 'x-lank', value: u, readOnly: true, onfocus: () => url.select() }), send = big('Skicka länken'), copy = h('button', { textContent: 'Kopiera länken' }), edit = h('button', { textContent: 'Ändra' }), see = h('a', { href: gallery(), target: '_blank', rel: 'noopener' }, 'Se galleriet'), del = small('Ta bort från hemsidan');
+    const clip = async () => { try { await navigator.clipboard.writeText(u); } catch { url.focus(); url.select(); document.execCommand('copy'); } copy.textContent = 'Kopierad'; };
+    copy.onclick = clip; edit.onclick = form; send.onclick = async () => { if (!navigator.share) return clip(); try { await navigator.share({ title: s.title, url: u }); } catch (e) { if (e.name !== 'AbortError') clip(); } };
+    del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Säker? Den försvinner för alla. Tryck igen'; return; } if (!token.get()) { setup(() => out(true)); return; } run(async () => { note.textContent = 'Tar bort'; await unpublish(s); delete m.pub; if (cur === m) save(); form(); note.textContent = 'Borttagen. Det tar någon minut innan den försvinner.'; }); };
+    const state = h('p', { role: 'status' }, again ? 'Utlagd. Ändringar syns efter någon minut.' : 'Utlagd. Den syns om någon minut.');
+    box.replaceChildren(state, ...(s.password ? [P('Lösenord: ', B(s.password)), P('Skicka helst lösenordet separat från länken.')] : [P('Öppen för alla.')]), h('label', { htmlFor: 'x-lank' }, 'Länk'), url, send, h('div', { className: 'pair' }, copy, edit, see), note, del, h('br'), keep, h('br'), pts);
+    if (!again) live(s, () => state.isConnected).then(ok => { state.textContent = ok ? 'Klart! Modellen finns på hemsidan.' : 'Modellen syns inte än. Prova länken om en stund.'; });
   }
   $('sheet').replaceChildren(h('h2', {}, 'Dela modellen'), box);
   if (!m.parts?.length) box.replaceChildren(P('Den här modellen är sparad med en äldre version. Gå tillbaka och välj inspelningens ZIP-fil igen, så går den att dela.'), note, pts);
-  else if (!canLink) asFile(); else if (m.share) shared(); else if (token.get()) ready(); else asFile();
+  else if (!canLink) asFile(); else if (m.pub) out(true); else form();
+}
+/** Bild till galleriet: startvyn, utan mått och knappar. */
+async function photo(m) {
+  const r = m.report, e = r.eye || { p: r.lo.map((v, i) => (v + r.hi[i]) / 2), d: [0, 0, -1] }, c = new THREE.PerspectiveCamera(62, 4 / 3, .03, 400), cv = Object.assign(document.createElement('canvas'), { width: 880, height: 660 }), k = clip.constant, dpr = gl.getPixelRatio();
+  c.position.set(...e.p); c.lookAt(e.p[0] + e.d[0], e.p[1] + Math.max(-.4, Math.min(.2, e.d[1])), e.p[2] + e.d[2]);
+  gl.setPixelRatio(1); gl.setSize(880, 660, false); clip.constant = 1e6; marks.visible = false; gl.render(scene, c); cv.getContext('2d').drawImage(gl.domElement, 0, 0);
+  marks.visible = true; clip.constant = k; gl.setPixelRatio(dpr); W = 0;
+  return new Promise(ok => cv.toBlob(ok, 'image/jpeg', .82));
 }
 function ply(m) {
   const n = m.pos.length / 3, head = new TextEncoder().encode(['ply', 'format binary_little_endian 1.0', 'comment HP Trading 3D Scan', 'comment units metres, Y up', 'comment geometry_class measured', ...(m.report.synthetic ? ['comment SYNTHETIC TEST DATA'] : []), `element vertex ${n}`, ...['x', 'y', 'z'].map(k => 'property float ' + k), ...['red', 'green', 'blue'].map(k => 'property uchar ' + k), 'end_header', ''].join('\n'));

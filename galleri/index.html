@@ -4,6 +4,7 @@
 header,main{max-width:1160px;margin:auto;padding:0 18px}header{padding-top:44px;padding-bottom:26px}h1{font-size:clamp(36px,7vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}p{margin:0;max-width:52ch}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:22px;padding-bottom:60px}
 main a{display:block;background:var(--deep);color:inherit;text-decoration:none;border-radius:12px;overflow:hidden}main a:focus-visible{outline:3px solid #fff;outline-offset:3px}img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#1d2a30}
+.las{display:grid;place-content:center;aspect-ratio:4/3;background:#1d2a30;font-size:20px}
 .t{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px}.t b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.t small{font-size:15px;color:#f4d9d4}.go{flex:none;background:var(--ochre);color:#241310;font-weight:600;padding:9px 16px;border-radius:9px}</style></head>
 <body><header><h1>3D-skanningar</h1><p>Välj en modell och gå omkring i den, direkt i webbläsaren.</p></header><main id="m"><p role="status">Hämtar modellerna</p></main>
 <script type="module">
@@ -12,6 +13,6 @@ const m = document.getElementById('m'), el = (t, p, ...k) => { const e = Object.
 const src = new URL(document.body.dataset.kalla || './', location.href);
 try {
   const r = await fetch(new URL('modeller.json', src), { cache: 'no-cache' }); if (!r.ok) throw r.status; const a = await r.json();
-  m.replaceChildren(...(a.length ? a.map(x => el('a', { href: new URL(x.id + '.html', src) }, el('img', { src: new URL(x.id + '.jpg', src), alt: '', loading: 'lazy' }), el('div', { className: 't' }, el('div', {}, el('b', {}, x.titel), el('small', {}, x.info)), el('span', { className: 'go' }, 'Gå in')))) : [el('p', {}, 'Här kommer snart de första modellerna.')]));
+  m.replaceChildren(...(a.length ? a.map(x => el('a', { href: new URL(x.last ? 'las.html#' + x.id : x.id + '.html', src) }, x.last ? el('div', { className: 'las' }, 'Låst med lösenord') : el('img', { src: new URL(x.id + '.jpg', src), alt: '', loading: 'lazy' }), el('div', { className: 't' }, el('div', {}, el('b', {}, x.titel), el('small', {}, x.info)), el('span', { className: 'go' }, x.last ? 'Lås upp' : 'Gå in')))) : [el('p', {}, 'Här kommer snart de första modellerna.')]));
 } catch { m.replaceChildren(el('p', {}, 'Modellerna kunde inte hämtas. Ladda om sidan.')); }
 </script></body></html>
