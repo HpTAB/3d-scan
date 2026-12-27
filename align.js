@@ -77,14 +77,19 @@ function fit6(F, pts, R0, p0, hold, Ra, pa, anchor) {
   return { R, p, before: start.e, after: end.e };
 }
 
-/** Rättar alla nyckelbilder. Första varvet bygger modellen, det andra passar varje bild mot hela modellen. */
-async function align(keys, load, W, H, say) {
-  const org = keys.map(f => ({ R: f.R, p: f.p })), stat = { moved: [], failed: 0 }, HOLD = .05, ANCHOR = .004;
-  let round = 0;
+/** Rättar alla nyckelbilder. Första varvet bygger modellen, det andra passar varje bild mot hela modellen.
+    polish: lägena är redan rättade av closeLoops, så första varvet hoppas över och bilderna får bara flyttas lite. */
+async function align(keys, load, W, H, say, polish) {
+  const org = keys.map(f => ({ R: f.R, p: f.p })), stat = { moved: [], failed: 0 }, HOLD = .05, ANCHOR = polish ? .05 : .004;
+  let round = polish ? 1 : 0;
   const sample = L => { const { w, h, data } = L.D, all = []; for (let q = 0, step = 11; q < w * h; q += step) if (L.m[q] && data[q] < 4000) all.push(q); const st = Math.max(1, all.length / (round ? 1800 : 1200)), o = []; for (let i = 0; i < all.length; i += st) o.push(all[Math.floor(i)]); return o; };
   const cloud = (L, k) => { const { w, data } = L.D, q = sample(L), o = new Float32Array(q.length * 4); q.forEach((i, n) => { const z = data[i] / 1000; o[4 * n] = (i % w - k[2]) / k[0] * z; o[4 * n + 1] = (Math.floor(i / w) - k[3]) / k[1] * z; o[4 * n + 2] = z; o[4 * n + 3] = 1 / Math.max(z, .5) ** 2; }); return o; };
+  // Stora hem får grövre fält. Annars tar det slut på plats, och resten av bilderna har inget att passas mot.
+  let size = .025; const some = []; for (let i = 0, st = Math.max(1, keys.length / 90); i < keys.length; i += st) { const f = keys[Math.floor(i)], L = await load(f); if (!L) continue; const k = scaleK(f.k, W, H, L.D.w, L.D.h); for (let q = 0; q < L.m.length; q += 23) if (L.m[q]) { const z = L.D.data[q] / 1000, g = app3(f.R, [(q % L.D.w - k[2]) / k[0] * z, (Math.floor(q / L.D.w) - k[3]) / k[1] * z, z]); some.push(g[0] + f.p[0], g[1] + f.p[1], g[2] + f.p[2]); } }
+  const room = s => { const S = new Set(), B = 8 * s; for (let i = 0; i < some.length; i += 3) S.add(bkey(Math.floor(some[i] / B), Math.floor(some[i + 1] / B), Math.floor(some[i + 2] / B))); return S.size; };
+  while (room(size) > 5000 && size < .06) size *= 1.2;
   for (; round < 2; round++) {
-    const F = new Tsdf(.025, 12000, .1);
+    const F = new Tsdf(size, 14000, .1);
     if (round) for (let i = 0; i < keys.length; i += 2) { const L = await load(keys[i]); if (L) F.integrate(L, scaleK(keys[i].k, W, H, L.D.w, L.D.h), keys[i].R, keys[i].p, i); say((1 + .5 * i / keys.length) / 2); }
     let C = [1, 0, 0, 0, 1, 0, 0, 0, 1], c = [0, 0, 0];
     for (let i = 0; i < keys.length; i++) {
@@ -95,7 +100,7 @@ async function align(keys, load, W, H, say) {
         f.R = mul3(C, org[i].R); const q = app3(C, org[i].p); f.p = [q[0] + c[0], q[1] + c[1], q[2] + c[2]];
       }
       const r = i || round ? fit6(F, cloud(L, k), f.R, f.p, HOLD, org[i].R, org[i].p, ANCHOR) : null;
-      if (r) { f.R = r.R; f.p = r.p; } else if (i) {
+      if (r) { f.R = r.R; f.p = r.p; } else if (polish) stat.failed++; else if (i) {
         // Inget stöd i ytan: gå sakta tillbaka mot telefonens egen position
         stat.failed++; const d = log3(mul3(org[i].R, tr3(f.R)));
         f.R = mul3(rot3(d.map(v => v * .05)), f.R); f.p = f.p.map((v, q) => v + .05 * (org[i].p[q] - v));

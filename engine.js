@@ -2,7 +2,7 @@
    Samma metod och konventioner som scan3d/reconstruct.py, se docs/DATAFORMAT.md.
    In: {file, voxel, maxFrames}. Ut: {progress}, {error} eller {pos, col, report}. */
 'use strict';
-if (typeof importScripts === 'function') importScripts('surface.js', 'align.js');
+if (typeof importScripts === 'function') importScripts('surface.js', 'align.js', 'loop.js');
 
 class UserError extends Error {}
 const P = { minDepth: 0.2, maxDepth: 4.5, edge: 0.04, minConf: 2, minViews: 2, keyDist: 0.05, keyCos: Math.cos(5 * Math.PI / 180), maxVoxels: 2_500_000 };
@@ -390,20 +390,28 @@ async function reconstruct({ file, voxel, maxFrames }, say) {
   if (Math.abs(v.width / v.height - w / h) > 0.02) throw new UserError('Film och djupbild har olika bildformat.');
   let hops = 0;
   for (let i = 1; i < frames.length; i++) { const a = frames[i - 1], b = frames[i]; if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]) / Math.max(b.t - a.t, 1e-3) > 5) hops++; }
-  if (hops) warn.push(`Telefonen tappade bort sin position ${hops} ${hops === 1 ? 'gång' : 'gånger'}. Dubbla väggar kan förekomma.`);
   say(0.03, 'Kontrollerar kvaliteten');
   const orig = new Map(keys.map(f => [f, { R: f.R, p: f.p }]));
-  let q = await consistency(keys, load, v.width, v.height), aligned = false;
-  if (keys.length > 5) {
+  let q = await consistency(keys, load, v.width, v.height), aligned = false, loops = 0;
+  const undo = org => keys.forEach((f, i) => Object.assign(f, org[i])), sum = c => c.near.median + (c.back?.median || 0);
+  // Går kameran samma väg igen rättas först hela vägen efter de platser den känner igen, sedan varje bild lite grann
+  const seen = keys.length > 40 ? await closeLoops(keys, load, v.width, v.height, x => say(0.04 + 0.13 * x, 'Känner igen platser')) : null;
+  if (seen) {
+    await align(keys, load, v.width, v.height, x => say(0.17 + 0.07 * x, 'Rättar kamerans läge'), true);
+    const r = await consistency(keys, load, v.width, v.height);
+    aligned = !!(q.near && r.near && r.back) && (!q.back || sum(r) <= sum(q) && r.back.p90 <= 1.1 * q.back.p90) && r.near.median <= 1.05 * q.near.median && r.near.p90 <= 1.1 * q.near.p90;
+    if (aligned) { q = r; loops = seen.loops; } else undo(seen.org);
+  }
+  if (!aligned && keys.length > 5) {
     let path = 0; for (let i = 1; i < keys.length; i++) path += Math.hypot(...keys[i].p.map((x, j) => x - keys[i - 1].p[j]));
     const back = await align(keys, load, v.width, v.height, x => say(0.04 + 0.2 * x, 'Rättar kamerans läge')), r = await consistency(keys, load, v.width, v.height);
     // Används bara när den bevisligen hjälper. I långa korridorer kan den annars böja modellen.
-    const sum = c => c.near.median + (c.back?.median || 0);
     aligned = !!(q.near && r.near) && back.moved.at(-1) < 1000 * Math.min(.25, .05 + .03 * path) && !q.back === !r.back && sum(r) <= 1.02 * sum(q) && r.near.p90 <= 1.1 * q.near.p90;
-    if (aligned) q = r; else keys.forEach((f, i) => Object.assign(f, back.org[i]));
+    if (aligned) q = r; else undo(back.org);
   }
+  if (hops) warn.push(`Telefonen tappade bort sin position ${hops} ${hops === 1 ? 'gång' : 'gånger'}.${loops ? ' Vägen är rättad efteråt.' : ' Dubbla väggar kan förekomma.'}`);
   if (q.near?.median > 50) warn.push('Bilderna stämmer dåligt överens med varandra.');
-  if (q.back && q.back.p90 > 50 && q.back.p90 > 2 * (q.near?.p90 || 0)) warn.push(`Positionen har drivit omkring ${Math.round(q.back.p90 / 10)} cm mellan gångerna samma plats skannades. Dubbla väggar kan förekomma. Gör kortare inspelningar.`);
+  if (q.back && q.back.p90 > 50 && q.back.p90 > 2 * (q.near?.p90 || 0)) warn.push(`Positionen har drivit omkring ${Math.round(q.back.p90 / 10)} cm mellan gångerna samma plats skannades. Dubbla väggar kan förekomma. Gå långsammare, och avsluta där du började.`);
 
   say(0.25, 'Väljer foton');
   // Bilderna strax före och efter varje valt foto får tävla, den skarpaste vinner
@@ -468,7 +476,7 @@ async function reconstruct({ file, voxel, maxFrames }, say) {
   let surf = null, why = 'för lite sammanhängande yta'; try { surf = await surface(vox, keys, views, load, v, w, h, say, voxel); } catch (e) { console.error(e); why = e?.message || String(e); }
   if (!surf) warn.push(`Ytan kunde inte byggas, så modellen visas som punkter. Orsak: ${why}`);
   const eye = surf?.eye || keys[0];
-  return { pos: r.pos, col: r.col, parts: surf?.parts, report: { surface: surf && { triangles: surf.triangles, textured: surf.textured, photos: surf.photos, voxel: surf.voxel, filled: surf.filled }, aligned, light, geometry_class: 'measured', synthetic: zip.has('SYNTHETIC'), color: coloured, points: r.pos.length / 3, keyframes: used, frames: frames.length,
+  return { pos: r.pos, col: r.col, parts: surf?.parts, report: { surface: surf && { triangles: surf.triangles, textured: surf.textured, photos: surf.photos, voxel: surf.voxel, filled: surf.filled }, aligned, loops, light, geometry_class: 'measured', synthetic: zip.has('SYNTHETIC'), color: coloured, points: r.pos.length / 3, keyframes: used, frames: frames.length,
     seconds: frames.at(-1).t - frames[0].t, voxel: vox.size, lo, hi, eye: { p: eye.p, d: [eye.R[2], eye.R[5], eye.R[8]] }, near: q.near, back: q.back, codec: v.codec, video_frames: v.n, warnings: warn } };
 }
 
