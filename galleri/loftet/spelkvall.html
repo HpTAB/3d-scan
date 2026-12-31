@@ -1,0 +1,160 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Spelkväll</title>
+<body style="background:#1d2a30;color:white;font:18px system-ui"><p>Öppnar spelrummet …</p><a style="color:white" href="./">Till loftet</a>
+<script>
+function furnish(scene,make,meshes,config){
+ const night=location.hash==='#natt';
+ config.eye={p:[-.48,.16,-.08],d:[.72,-.83,-.16]};
+ const pos=[],col=[],index=[];
+ // Centimetres along each window wall, height above floor.
+ function block(x,z,y,w,d,h,hex,r=0){
+   const half=[w/2,d/2,h/2],rgb=[hex>>16,hex>>8&255,hex&255];
+   for(let axis=0;axis<3;axis++)for(let sign of [-1,1]){
+     const a=(axis+1)%3,b=(axis+2)%3,N=r?12:1;
+     const start=pos.length/3;
+     for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+       let v=[];v[axis]=sign*half[axis];
+       v[a]=half[a]*(r?-Math.cos(Math.PI*i/N):2*i-1);v[b]=half[b]*(r?-Math.cos(Math.PI*j/N):2*j-1);
+       const q=v.map((t,k)=>Math.sign(t)*Math.max(0,Math.abs(t)-half[k]+r));
+       const length=Math.hypot(...q)||1;
+       let [u,l,t]=v.map((s,k)=>s-q[k]+q[k]*r/length);
+       u+=x;l+=z;t+=y;
+       pos.push(1.97-.00789*u-.00614*l,-1.51+t/100,-.13-.00614*u+.00789*l);
+       let light=r?.75+.23*q[2]/length+.09*q[0]/length:axis===2?1:axis===0?.81:.68;
+       col.push(...rgb.map(c=>Math.min(255,c*light)),255);
+       if(i&&j){
+         let k=start+j*(N+1)+i;
+         let face=[k-N-2,k-N-1,k,k-N-2,k,k-1];
+         index.push(...(sign>0?face:face.reverse()));
+       }
+     }
+   }
+ }
+ const shop=location.search.includes('ikea');
+ document.title=document.querySelector('h1').textContent=shop?'Spelkväll · IKEA':'Spelkväll · platsbyggt';
+ for(let n=46;n<=56;n++){ meshes[n].index=new Uint32Array(0);meshes[n].base=0;meshes[n].uv=null; }
+ // Revolved surfaces, profile pairs in cm (radius, elevation).
+ const wood=0xdfb683,green=0x657657,white=0xf4f1eb,black=0x302f2f;
+ function lathe(x,z,c,profile){
+   const start=pos.length/3,steps=48;
+   for(let j=0;j<profile.length;j++){
+     let [r,y]=profile[j];
+     for(let k=0;k<=steps;k++){
+       let a=k*2*Math.PI/steps,u=x+r*Math.cos(a),v=z+r*Math.sin(a);
+       pos.push(1.97-.00789*u-.00614*v,-1.51+y/100,-.13-.00614*u+.00789*v);
+       let light=j===profile.length-1?1:.8+.14*Math.cos(a-1)+.04*Math.sin(2*a);
+       col.push(...[c>>16,c>>8&255,c&255].map(t=>light*t),255);
+       let i=pos.length/3-1;
+       if(j&&k)index.push(i-steps-2,i-steps-1,i,i-steps-2,i,i-1);
+     }
+   }
+ }
+ function disc(x,z,y,r,h,c){lathe(x,z,c,[[0,y],[r,y],[r,y+h],[0,y+h]])}
+ // Bed frame and loose seating
+ const depth=shop?83:55,seat=shop?33:43;
+ if(shop){
+   for(let x of [51,251])for(let z of [5,80])block(x,z,11.5,4,4,23,wood);
+   for(let z of [4,81])block(151,z,18,205,3,10,wood);
+   for(let x of [50,252])block(x,42,18,3,79,10,wood);
+   for(let x=55;x<250;x+=9)block(x,42,22,6,78,2,wood);
+ }else{
+   block(154,29,16,200,54,32,wood,1);
+   block(29,173,16,54,180,32,wood,1);
+   block(29,173,37.5,54,180,11,green,5);
+   for(let j=0;j<3;j++)block(11,113+j*60,64,17,59,42,green,8);
+   for(let x of [59,249])block(x,night?79:55,16,5,4,32,wood);
+   if(night)for(let x=57;x<254;x+=7)block(x,68,31,5,25,2,wood);
+   block(154,night?80:55,27,200,3,10,wood);
+ }
+ block(153,night?42:depth/2+1,seat-5,200,night?80:depth-2,10,green,4);
+ for(let j=0;j<3;j++){
+   if(shop&&!night)block(86+j*66,58,38,65,49,10,green,4);
+   if(!night)block(86+j*66,shop?18:11,seat+21+(shop?10:0),65,shop?31:17,42,green,8);
+   else if(!shop)block(34,176,52+j*17,42,65,17,green,8);
+ }
+ if(night){
+   block(153,42,seat+1,200,80,2,white,1);
+   block(224,42,seat+9,48,67,14,white,6);
+   block(128,42,seat+7,148,79,10,0x90adc4,5);
+   block(192,42,seat+13,21,78,5,0xdbe4ea,2);
+   for(let i=0;i<6;i++)block(118,11+i*12,seat+12,120,1,.4,0x819fb4);
+ }
+ let x=shop?(night?60:111):103,z=shop?(night?154:126):105,y=shop?75:68;
+ if(shop){
+   lathe(x,z,white,[[0,0],[30,0],[29,2],[20,4],[12,7],[8,12],[6,19],[5,30],[5,62],[9,70],[16,73],[0,73]]);
+   disc(x,z,73,51.5,2,white);
+   for(let [i,j,h] of (night?[[29,221,0],[29,221,5],[29,221,10]]:[[42,108,0],[62,178,0],[129,193,0]])){
+     for(let u of [-12,12])for(let v of [-12,12])disc(i+u,j+v,h,1,43,black);
+     disc(i,j,42+h,16,3,black);
+     for(let a=0;a<8;a++)disc(i+9*Math.sin(a*.7854),j+9*Math.cos(a*.7854),45+h,1,.1,0x151515);
+   }
+ }else if(!night){
+   disc(x,z,0,31,2,black);disc(x,z,2,6,59,black);disc(x,z,61,11,3,black);
+   block(x+12,z,62,15,2,2,black);
+   // Rounded right triangle, two sides 125 cm.
+   function triangle(inset,height,color){
+     const path=[],a=62+inset,b=187-inset*2.414,r=10-inset*.6;
+     for(let [u,v,start,end] of [[a+r,a+r,180,270],[b-r*2.414,a+r,270,405],[a+r,b-r*2.414,45,180]])
+       for(let j=0;j<=16;j++){let t=(start+(end-start)*j/16)*Math.PI/180;path.push([u+r*Math.cos(t),v+r*Math.sin(t)])}
+     let base=pos.length/3;
+     for(let h of [64,height])for(let [u,v] of path){
+       pos.push(1.97-.00789*u-.00614*v,-1.51+h/100,-.13-.00614*u+.00789*v);
+       let f=h===64?.66:1;col.push((color>>16)*f,(color>>8&255)*f,(color&255)*f,255);
+     }
+     let n=path.length;
+     for(let k=0;k<n;k++){
+       let i=base+k,j=base+(k+1)%n;
+       if(!inset)index.push(i,j,j+n,i,j+n,i+n,base,j,i);
+       index.push(base+n,i+n,j+n);
+     }
+   }
+   triangle(0,68,wood);triangle(8,68.15,0x384f40);
+ }
+ if(!night){
+   block(x,z,y+.6,36,36,.8,0xb88857);
+   for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+     let u=x-14+4*i,v=z-14+4*j;
+     if((i+j)%2===0)block(u,v,y+1.1,4,4,.2,0xf6d8a5);
+     else if(j<3||j>4)disc(u,v,y+1.2,1.55,1,j<3?0x492922:0xfff1d8);
+   }
+   const cups=shop?Array.from({length:6},(_,k)=>[x+42*Math.cos(k*1.047),z+42*Math.sin(k*1.047)]):[[72,74],[72,106],[72,153],[103,73],[153,72],[129,108]];
+   for(let [u,v] of cups){
+     disc(u,v,y+.2,5,.5,0xb27b51);
+     lathe(u,v,0xe9e0cf,[[3,y+.7],[4,y+11],[3.6,y+11],[3.5,y+10]]);
+     disc(u,v,y+9.8,3.55,.2,0xb97525);
+   }
+   for(let [u,v] of (shop?[[x,z-33],[x,z+33]]:[[136,89],[90,135]])){
+     lathe(u,v,0xc5855c,[[4,y+.2],[9,y+7],[8,y+7],[0,y+3]]);
+     for(let k=0;k<23;k++)block(u+Math.sqrt(k)*1.4*Math.cos(k*2.4),v+Math.sqrt(k)*1.4*Math.sin(k*2.4),y+7-k*.07,3,3,3,k%2?0xffebb2:0xe9b35d,1.4);
+   }
+ }
+ const furniture=make({pos:new Float32Array(pos),col:new Uint8Array(col),index:new Uint32Array(index)});
+ for(const obj of furniture){
+   obj.material.onBeforeCompile=shader=>{
+     shader.vertexShader='varying vec3 roomPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nroomPos=position;');
+     shader.fragmentShader='varying vec3 roomPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+       float grain=fract(sin(dot(floor(roomPos*600.),vec3(12.9898,78.233,37.1)))*43758.5453);
+       outgoingLight*=0.94+0.12*grain;
+       outgoingLight*=0.74+0.26*smoothstep(-1.51,-1.02,roomPos.y);
+       #include <opaque_fragment>`);
+   };
+   scene.add(obj);
+ }
+ const btn=document.createElement('button');
+ btn.style='position:fixed;top:125px;left:12px;background:#ffca60;color:#241310;padding:12px;border:0;border-radius:10px;font:bold 16px system-ui;z-index:10';
+ btn.textContent=night?'Visa spelhörnan':'Bädda för natten';
+ btn.onclick=()=>{location.hash=night?'dag':'natt';location.reload()};
+ document.body.append(btn);
+}
+(async()=>{
+ const parts=await Promise.all([0,1].map(async n=>{
+   const res=await fetch('rum.1a2cbc84d82-'+n+'.bin');
+   if(!res.ok)throw Error();
+   return res.arrayBuffer();
+ }));
+ const html=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const marker='for(let[d,p]of a.entries())';
+ if(!html.includes(marker))throw Error();
+ const page=html.replace("this.pitch=Math.max(-.4,","this.pitch=Math.max(-1.3,").replace("aspect>1?58:72","aspect>1?84:106").replaceAll('Förslag 5: eget rum','Spelkväll').replace(marker,()=> '('+furnish.toString()+')(i,Th,a,r);'+marker);
+ document.open();document.write(page);document.close();
+})().catch(()=>document.querySelector('p').textContent='Rummet kunde inte öppnas. Ladda om sidan eller gå tillbaka till loftet.');
+</script></body></html>
