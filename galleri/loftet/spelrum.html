@@ -1,0 +1,78 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Spelrum med gästsäng</title>
+<body style="background:#1d2a30;color:white;font:18px system-ui"><p>Öppnar spelrummet …</p><a style="color:white" href="./">Till loftet</a>
+<script>
+function furnish(scene,make,meshes,config){
+ const night=location.hash==='#natt';
+ config.eye={p:[-.48,.16,-.08],d:[.72,-.83,-.16]};
+ // The original room has two seat pads followed by alternating back cushions.
+ const keep=(id,test)=>{
+   const m=meshes[id];
+   m.index=m.index.filter(v=>test(Math.floor(v/600)));
+   m.base=m.index.length;
+ };
+ keep(53,()=>false);
+ if(night){
+   keep(47,n=>n<2||n%2);
+   for(const id of [50,51])keep(id,n=>n===1);
+ }
+ const pos=[],col=[],index=[];
+ // Centimetres along each window wall, height above floor.
+ function block(x,z,y,w,d,h,hex,r=0){
+   const half=[w/2,d/2,h/2],rgb=[hex>>16,hex>>8&255,hex&255];
+   for(let axis=0;axis<3;axis++)for(let sign of [-1,1]){
+     const a=(axis+1)%3,b=(axis+2)%3,N=r?12:1;
+     const start=pos.length/3;
+     for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+       let v=[];v[axis]=sign*half[axis];
+       v[a]=half[a]*(r?-Math.cos(Math.PI*i/N):2*i-1);v[b]=half[b]*(r?-Math.cos(Math.PI*j/N):2*j-1);
+       const q=v.map((t,k)=>Math.sign(t)*Math.max(0,Math.abs(t)-half[k]+r));
+       const length=Math.hypot(...q)||1;
+       let [u,l,t]=v.map((s,k)=>s-q[k]+q[k]*r/length);
+       u+=x;l+=z;t+=y;
+       pos.push(1.97-.00789*u-.00614*l,-1.51+t/100,-.13-.00614*u+.00789*l);
+       let light=r?.75+.23*q[2]/length+.09*q[0]/length:axis===2?1:axis===0?.81:.68;
+       col.push(...rgb.map(c=>Math.min(255,c*light)),255);
+       if(i&&j){
+         let k=start+j*(N+1)+i;
+         let face=[k-N-2,k-N-1,k,k-N-2,k,k-1];
+         index.push(...(sign>0?face:face.reverse()));
+       }
+     }
+   }
+ }
+ if(night){
+   block(155,43,44,199,78,2,0xf5ebd6,1);
+   block(223,43,51,46,65,13,0xfff8e6,6);
+   block(130,43,49,148,77,9,0x98b1c2,4);
+   block(194,43,54,22,76,6,0xe6eced,3);
+   for(let i=0;i<6;i++)block(120,12+i*12,53.6,126,1,.3,0x829bad);
+   for(let i=0;i<3;i++)block(50,173,51+i*16,43,65,16,0x67826e,7);
+   for(let i=0;i<2;i++)block(53,234,50+14*i,38,39,14,i?0xc36a43:0xffefd8,6);
+ }else{
+   block(122,122,52,30,30,2,0xa16a40);
+   for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+     let x=109.75+i*3.5,z=109.75+j*3.5;
+     if((i+j)%2===0)block(x,z,53.1,3.5,3.5,.2,0xf7dfaf);
+     else if(j<3||j>4)block(x,z,53.8,2.7,2.7,1.5,j<3?0x302525:0xfff3cf,.68);
+   }
+ }
+ scene.add(...make({pos:new Float32Array(pos),col:new Uint8Array(col),index:new Uint32Array(index)}));
+ const btn=document.createElement('button');
+ btn.style='position:fixed;top:125px;left:12px;background:#ffca60;color:#241310;padding:12px;border:0;border-radius:10px;font:bold 16px system-ui;z-index:10';
+ btn.textContent=night?'Visa spelhörnan':'Bädda för natten';
+ btn.onclick=()=>{location.hash=night?'dag':'natt';location.reload()};
+ document.body.append(btn);
+}
+(async()=>{
+ const parts=await Promise.all([0,1].map(async n=>{
+   const res=await fetch('rum.1a2cbc84d82-'+n+'.bin');
+   if(!res.ok)throw Error();
+   return res.arrayBuffer();
+ }));
+ const html=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const marker='for(let[d,p]of a.entries())';
+ if(!html.includes(marker))throw Error();
+ const page=html.replace("this.pitch=Math.max(-.4,","this.pitch=Math.max(-1.3,").replace("aspect>1?58:72","aspect>1?84:106").replaceAll('Förslag 5: eget rum','Spelrum med gästsäng').replace(marker,()=> '('+furnish.toString()+')(i,Th,a,r);'+marker);
+ document.open();document.write(page);document.close();
+})().catch(()=>document.querySelector('p').textContent='Rummet kunde inte öppnas. Ladda om sidan eller gå tillbaka till loftet.');
+</script></body></html>
