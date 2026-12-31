@@ -1,4 +1,4 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Öppet loft</title>
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Tv vid räcket</title>
 <body style="background:#1d2a30;color:white;font:18px system-ui"><p>Öppnar loftet …</p><a style="color:white" href="./">Till loftet</a>
 <script>
 function furnish(scene,make,meshes,config){
@@ -87,35 +87,48 @@ function furnish(scene,make,meshes,config){
    turn([-.789,0,-.614],-12,point(205,39,55),()=>block(205,39,56,34,13,34,0xbc6c43,6));
  }
  for(let k=sofaStart;k<pos.length;k+=3){pos[k]-=.00789*5;pos[k+2]-=.00614*5}
- // GLADOM tray and cross braces
- const tx=47,tz=113;
- for(let a of [0,90])turn([0,1,0],a,point(tx,tz,0),()=>{
-   for(let dx of [-20,20])disc(tx+dx,tz,0,.8,50,black);
-   block(tx,tz,2,41,1.3,1.2,black);
-   block(tx,tz,49,41,1.3,1,black);
- });
- lathe(tx,tz,black,[[0,49.5],[22.5,49.5],[22.5,53],[22,53],[22,50],[0,50]]);
- block(42,115,51,14,20,2,0xb47c55,.6);
- block(42,115,52.15,14,20,.4,0xf2e5ca);
- lathe(56,108,0xece3d3,[[3,50],[4,58],[3.6,58],[3.6,57]]);
- disc(56,108,57,3.55,.1,0x492a1c);
- // Tripod footprint and swivel head, dimensions in centimetres
- const cx=52,cz=229;
- for(const [x,z] of [[11,207],[93,207],[52,250]]){
-   const begin=pos.length;
-   disc(x,z,0,1.65,90,0x292828);
-   for(let k=begin;k<pos.length;k+=3){
-     const t=(pos[k+1]+1.51)/.90;
-     pos[k]+=t*(-.00789*(cx-x)-.00614*(cz-z));
-     pos[k+2]+=t*(-.00614*(cx-x)+.00789*(cz-z));
+ // LACK 90 × 55. Rotate and park by the window for sleeping.
+ const tx=night?33:91,tz=night?155:138;
+ 
+ turn([0,1,0],night?90:0,point(tx,tz,0),()=>{
+   const oak=0xf2eee6;
+   for(let dx of [-42,42])for(let dz of [-24.5,24.5])
+     block(tx+dx,tz+dz,20,5,5,40,oak,.24);
+   block(tx,tz,42.5,90,55,5,oak,.35);
+   block(tx,tz,17,79,49,1.4,0xe9e5dc,.27);
+   for(let j=0;j<3;j++){
+     block(tx-13,tz,18.7+j*2,27,19,1.9,[0xb2734a,0xe8d8ba,0x354549][j],.3);
    }
+   block(tx-23,tz+4,46,19,24,2,0xa86345,.32);
+   block(tx-23,tz+4,46.94,18.8,23.8,.15,0xe7d3b5);
+   block(tx-23,tz+4,47.08,19,24,.13,0x976747);
+   for(let i=0;i<4;i++)block(tx-23,tz+1+i,47.16,10-i,.27,.05,0xf2deb7);
+   for(let [x,z] of [[-5,-9],[23,7]]){
+     disc(tx+x,tz+z,45,5.6,.5,0xa17553);
+     lathe(tx+x,tz+z,0xe7ddc9,[[2.9,45.5],[3.6,46.1],[4,53.8],[3.6,53.8],[3.5,52.4]]);
+     disc(tx+x,tz+z,52.4,3.55,.1,0x462513);
+     for(let i=0;i<=22;i++){
+       const a=Math.PI*i/22;
+       disc(tx+x+3.4+2.7*Math.sin(a),tz+z,49.5+2.5*Math.cos(a),.58,.85,0xe7ddc9);
+     }
+   }
+   block(tx+17,tz-13,45.85,17,4,1.7,0x252528,.7);
+   for(let k=0;k<8;k++)for(let m=-1;m<=1;m++)disc(tx+11+k*1.6,tz-13+m,46.7,.35,.15,k===0?0xb04330:0x747678);
+ });
+ // Concept only. The actual rail interface needs an on-site specification.
+ const cx=47,cz=238;
+ for(let dx of [-17,17]){
+   block(cx+dx,261,79,4,2,24,black,.4);
+   block(cx+dx,267,91.4,4,14,1.6,black,.35);
+   block(cx+dx,273,85,4,2,13,black,.3);
  }
- disc(cx,cz,84,2.4,53,black);
- turn([0,1,0],26,point(cx,cz,110),()=>{
-   block(cx,cz-4,110,55,5,8,black);
-   block(cx,cz-8,110,68,5,39,0x222326,2);
-   block(cx,cz-11,110,96,2,56.3,0x141519,.7);
-   for(let [x,h] of [[47,26.8],[-47,26.8],[-47,-26.8],[47,-26.8]])pos.push(...point(cx+x,cz-12.1,110+h));
+ block(cx,258,81,40,4,10,black,1);
+ block(cx,251,81,5,13,5,black,.6);
+ turn([0,1,0],22,point(cx,cz,81),()=>{
+   block(cx,cz+6,81,15,3,15,black,.5);
+   block(cx,cz+1,81,52,5.7,30,0x202021,1.4);
+   block(cx,cz-2.85,81,71.6,2,42.4,0x131417,.42);
+   for(let [x,h] of [[34.9,19.65],[-34.9,19.65],[-34.9,-19.65],[34.9,-19.65]])pos.push(...point(cx+x,cz-3.94,81+h));
  });
  const screen=pos.splice(-12);
  const lake=new Image();
@@ -125,14 +138,19 @@ function furnish(scene,make,meshes,config){
  for(const item of scene.children){
    if(!item.geometry)continue;
    const box=item.geometry.attributes.position;
-   if(box.count!==9)continue;
+   if(!box)continue;
    item.material.onBeforeCompile=shader=>{
      shader.vertexShader='varying vec3 worldP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldP=position;');
      shader.fragmentShader='varying vec3 worldP;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
        vec2 p=vec2(dot(worldP.xz-vec2(1.97,-.13),vec2(-.789,-.614)),dot(worldP.xz-vec2(1.97,-.13),vec2(-.614,.789)));
        float dist=length(max(abs(p-vec2(${night?1.46:1.70},.45))-vec2(${night?.92:.69},.31),0.));
-       float shade=.56*exp(-dist*6.)+.23*exp(-8.*length(p-vec2(.47,1.13)))+.24*exp(-4.*length(p-vec2(.52,2.29)));
-       outgoingLight*=1.-shade;
+       float shade=.56*exp(-dist*6.)+.18*exp(-4.*length(p-vec2(${tx/100},${tz/100})));
+       float H=worldP.y+1.51;
+       vec2 beam=p+H*vec2(.73,.36);
+       float sun=smoothstep(.15,.55,beam.x)*(1.-smoothstep(1.7,2.4,beam.x))*(1.-smoothstep(.26,.55,abs(beam.y-1.42)));
+       outgoingLight*=vec3(1.0,.993,.975)*(1.-shade*(1.-smoothstep(0.,.55,H)));
+       outgoingLight+=outgoingLight*vec3(.27,.20,.12)*sun;
+       outgoingLight*=.79+.21*smoothstep(0.,.18,min(min(p.x,p.y),H+.06));
        #include <opaque_fragment>`);
    };
  }
@@ -149,8 +167,8 @@ function furnish(scene,make,meshes,config){
    obj.material.transparent=true;obj.material.depthWrite=false;scene.add(obj);
  }
  shadow(night?151:175,47,night?106:86,49,135);
- shadow(47,113,26,25,38);
- for(const [x,z] of [[11,207],[93,207],[52,250]])shadow(x,z,6,6,100);
+ shadow(tx,tz,night?39:57,night?57:39,65);
+ for(let i of [-1,1])for(let j of [-1,1])shadow(tx+i*(night?24.5:42),tz+j*(night?42:24.5),6,6,118);
  const furniture=make({pos:new Float32Array(pos),col:new Uint8Array(col),index:new Uint32Array(index)});
  for(const obj of furniture){
    obj.material.onBeforeCompile=shader=>{
@@ -160,7 +178,7 @@ function furnish(scene,make,meshes,config){
        outgoingLight*=0.965+0.07*grain;
        vec2 uv=vec2(dot(roomPos.xz-vec2(1.97,-.13),vec2(-.789,-.614)),dot(roomPos.xz-vec2(1.97,-.13),vec2(-.614,.789)));
        float H=roomPos.y+1.51;
-       if(uv.x>.53 && uv.y<1.13 && H>.19){
+       if(uv.x>.46 && uv.y<.85 && H>.19){
          float seam=abs(uv.x-1.70);
          float fold=abs(uv.y-.29);
          float edge=abs(H-.38);
@@ -169,6 +187,20 @@ function furnish(scene,make,meshes,config){
          outgoingLight*=1.+.024*sin(uv.x*1500.)*cos((H+uv.y)*1800.);
        }
        if(uv.y<1. && uv.x>.54 && H<.18)outgoingLight*=.93+.07*sin(uv.x*890.+sin(H*16.));
+       vec2 b=uv+H*vec2(.73,.36);
+       float warm=smoothstep(.15,.55,b.x)*(1.-smoothstep(1.7,2.4,b.x))*(1.-smoothstep(.26,.55,abs(b.y-1.42)));
+       outgoingLight*=vec3(1.,.992,.98)+vec3(.26,.19,.12)*warm;
+       vec2 t=uv-vec2(${tx/100},${tz/100});
+       ${night?'t=vec2(t.y,-t.x);':''}
+       if(abs(t.x)<.46 && abs(t.y)<.28){
+         if(H<.397)outgoingLight*=.67+.26*smoothstep(0.,.28,length(t));
+         if(H>=.449 && H<.451){
+           float occ=.3*exp(-length(t-vec2(-.05,-.09))*18.)+.31*exp(-length(t-vec2(.23,.07))*18.);
+           occ+=.2*exp(-43.*length(max(abs(t-vec2(-.23,.04))-vec2(.095,.12),0.)));
+           occ+=.22*exp(-55.*length(max(abs(t-vec2(.17,-.13))-vec2(.08,.02),0.)));
+           outgoingLight*=1.-occ;
+         }
+       }
        outgoingLight*=0.74+0.26*smoothstep(-1.51,-1.02,roomPos.y);
        #include <opaque_fragment>`);
    };
@@ -183,8 +215,8 @@ function furnish(scene,make,meshes,config){
  sit.style.left='148px';sit.style.background='#f7f2df';
  sit.textContent='Se tv:n';
  sit.onclick=()=>{
-   const p=point(141,65,112),d=point(52,229,110).map((v,i)=>v-p[i]);
-   window.walker.start({p,d},config.lo,config.hi);
+   const p=point(147,50,109),d=point(47,238,81).map((v,i)=>v-p[i]);
+   d[1]/=Math.hypot(...d);window.walker.start({p,d},config.lo,config.hi);
  };
  const stairs=btn.cloneNode();
  stairs.textContent='Trappan';
@@ -207,7 +239,7 @@ function furnish(scene,make,meshes,config){
  const html=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
  const marker='Gt("geo").remove()';
  if(!html.includes(marker))throw Error();
- const page=html.replace("this.pitch=Math.max(-.4,","this.pitch=Math.max(-1.3,").replace("aspect>1?58:72","aspect>1?87:105").replaceAll('Loftet, tomt','Öppet loft').replace(marker,()=> '('+furnish.toString()+')(i,Th,a,r);'+marker);
+ const page=html.replace("this.pitch=Math.max(-.4,","this.pitch=Math.max(-1.3,").replace("aspect>1?58:72","aspect>1?87:105").replaceAll('Loftet, tomt','Tv vid räcket').replace(marker,()=> '('+furnish.toString()+')(i,Th,a,r);'+marker);
  document.open();document.write(page);document.close();
 })().catch(()=>document.querySelector('p').textContent='Rummet kunde inte öppnas. Ladda om sidan eller gå tillbaka till loftet.');
 </script></body></html>
