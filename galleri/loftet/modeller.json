@@ -18,75 +18,78 @@
  {
   "id": "gastrum",
   "titel": "Förslag 1: gästrum",
-  "info": "Säng, nattduksbord och byrå.",
+  "info": "Säng, byrå och fåtölj från IKEA.",
   "href": "gastrum.html",
   "bild": "gastrum.jpg",
   "plan": "gastrum-plan.jpg",
   "innehall": [
-   "Säng 90 × 195 cm längs den längre väggen, med huvudänden mot röret",
-   "Nattduksbord 40 × 40 cm",
-   "Byrå 80 × 45 cm, 80 cm hög",
-   "Matta 120 × 70 cm"
+   "Säng UTÅKER, 205 × 83 cm",
+   "Skummadrass ÅGOTNES 80 × 200 cm",
+   "Byrå MALM med 3 lådor, 80 × 48 cm",
+   "Fåtölj EKENÄSET, 64 × 78 cm",
+   "Brickbord GLADOM, 45 cm",
+   "Skyddsskärm av plåt vid röret"
   ]
  },
  {
   "id": "arbetsplats",
   "titel": "Förslag 2: arbetsplats",
-  "info": "Skrivbord vid fönstret, bokhylla och fåtölj.",
+  "info": "Skrivbord vid fönstret, hylla och fåtölj.",
   "href": "arbetsplats.html",
   "bild": "arbetsplats.jpg",
   "plan": "arbetsplats-plan.jpg",
   "innehall": [
-   "Skrivbord 140 × 60 cm under fönstret",
-   "Kontorsstol",
-   "Låg bokhylla 120 × 30 cm, 80 cm hög",
-   "Fåtölj 70 × 70 cm under snedtaket",
-   "Matta 100 × 100 cm"
+   "Skrivbord LAGKAPTEN/ADILS, 140 × 60 cm",
+   "Hylla KALLAX, 77 × 77 cm",
+   "Fåtölj EKENÄSET, 64 × 78 cm",
+   "Valfri kontorsstol",
+   "Matta ca 100 × 100 cm"
   ]
  },
  {
   "id": "lashorna",
   "titel": "Förslag 3: läshörna",
-  "info": "Soffa, låg bokhylla och soffbord.",
+  "info": "Soffa, låg hylla och litet bord.",
   "href": "lashorna.html",
   "bild": "lashorna.jpg",
   "plan": "lashorna-plan.jpg",
   "innehall": [
-   "Soffa 160 × 80 cm",
-   "Låg bokhylla 170 × 30 cm, 80 cm hög",
-   "Runt bord 55 cm",
-   "Sittpuff 50 × 50 cm",
-   "Golvlampa, 120 cm hög",
-   "Matta 125 × 80 cm"
+   "Soffa KLIPPAN, 180 × 88 cm",
+   "Hylla KALLAX liggande, 147 × 77 cm",
+   "Brickbord GLADOM, 45 cm",
+   "Sittpuff ca 45 × 45 cm",
+   "Matta ca 100 × 75 cm"
   ]
  },
  {
   "id": "hornsoffa",
-  "titel": "Förslag 4: stor hörnsoffa",
-  "info": "Platsbyggd hörnsoffa längs väggen och räcket.",
+  "titel": "Förslag 4: hörnsoffa att sova i",
+  "info": "Rät hörnsoffa runt röret, med två sovplatser. Byggs själv.",
   "href": "hornsoffa.html",
   "bild": "hornsoffa.jpg",
   "plan": "hornsoffa-plan.jpg",
   "innehall": [
-   "Hörnsoffa 200 cm längs väggen och vidare ca 230 cm längs räcket, 80 cm djup",
-   "Runt bord 50 cm",
-   "Låg bokhylla 135 × 25 cm, 62 cm hög",
-   "Golvlampa och matta 65 × 90 cm"
+   "Del 1: 190 × 80 cm",
+   "Del 2: 200 × 80 cm",
+   "Två skummadrasser ÅGOTNES 80 × 200 cm som dynor",
+   "Brickbord GLADOM, 45 cm",
+   "Skyddsskärm av plåt vid röret",
+   "Golvlampa och matta 75 × 67 cm"
   ]
  },
  {
   "id": "rum",
   "titel": "Förslag 5: eget rum",
-  "info": "Väggar upp till taket med glas, och samma hörnsoffa.",
+  "info": "Väggar upp till taket och samma hörnsoffa.",
   "href": "rum.html",
   "bild": "rum.jpg",
   "plan": "rum-plan.jpg",
   "innehall": [
-   "Vägg i räckets linje: tät till 87 cm, glas därifrån till taket",
-   "Glasad dörr vid öppningen, 80 cm bred",
-   "Hörnsoffa som i förslag 4, även sovplats",
+   "Vägg i räckets linje: panel till 87 cm, genomskinlig skiva därifrån till taket",
+   "Skjutdörr på insidan vid spiraltrappan, 80 cm bred",
+   "Hörnsoffa som i förslag 4",
    "Utluft högt i hörnet, friskluft lågt vid dörren",
-   "Bokhylla, bord och matta"
+   "Skyddsskärm av plåt vid röret"
   ]
  }
 ]
