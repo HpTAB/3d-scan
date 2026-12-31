@@ -1,0 +1,92 @@
+[
+ {
+  "id": "original",
+  "titel": "Skanningen",
+  "info": "Loftet som det såg ut när det skannades",
+  "href": "../loftet-5g5u.html",
+  "bild": "../loftet-5g5u.jpg"
+ },
+ {
+  "id": "tomt",
+  "titel": "Loftet, tomt",
+  "info": "Utan möbler och saker. Utgångsläget för möbleringarna.",
+  "href": "tomt.html",
+  "bild": "tomt.jpg",
+  "plan": "tomt-plan.jpg",
+  "innehall": []
+ },
+ {
+  "id": "gastrum",
+  "titel": "Förslag 1: gästrum",
+  "info": "Säng, nattduksbord och byrå.",
+  "href": "gastrum.html",
+  "bild": "gastrum.jpg",
+  "plan": "gastrum-plan.jpg",
+  "innehall": [
+   "Säng 90 × 195 cm längs den längre väggen, med huvudänden mot röret",
+   "Nattduksbord 40 × 40 cm",
+   "Byrå 80 × 45 cm, 80 cm hög",
+   "Matta 120 × 70 cm"
+  ]
+ },
+ {
+  "id": "arbetsplats",
+  "titel": "Förslag 2: arbetsplats",
+  "info": "Skrivbord vid fönstret, bokhylla och fåtölj.",
+  "href": "arbetsplats.html",
+  "bild": "arbetsplats.jpg",
+  "plan": "arbetsplats-plan.jpg",
+  "innehall": [
+   "Skrivbord 140 × 60 cm under fönstret",
+   "Kontorsstol",
+   "Låg bokhylla 120 × 30 cm, 80 cm hög",
+   "Fåtölj 70 × 70 cm under snedtaket",
+   "Matta 100 × 100 cm"
+  ]
+ },
+ {
+  "id": "lashorna",
+  "titel": "Förslag 3: läshörna",
+  "info": "Soffa, låg bokhylla och soffbord.",
+  "href": "lashorna.html",
+  "bild": "lashorna.jpg",
+  "plan": "lashorna-plan.jpg",
+  "innehall": [
+   "Soffa 160 × 80 cm",
+   "Låg bokhylla 170 × 30 cm, 80 cm hög",
+   "Runt bord 55 cm",
+   "Sittpuff 50 × 50 cm",
+   "Golvlampa, 120 cm hög",
+   "Matta 125 × 80 cm"
+  ]
+ },
+ {
+  "id": "hornsoffa",
+  "titel": "Förslag 4: stor hörnsoffa",
+  "info": "Platsbyggd hörnsoffa längs väggen och räcket.",
+  "href": "hornsoffa.html",
+  "bild": "hornsoffa.jpg",
+  "plan": "hornsoffa-plan.jpg",
+  "innehall": [
+   "Hörnsoffa 200 cm längs väggen och vidare ca 230 cm längs räcket, 80 cm djup",
+   "Runt bord 50 cm",
+   "Låg bokhylla 135 × 25 cm, 62 cm hög",
+   "Golvlampa och matta 65 × 90 cm"
+  ]
+ },
+ {
+  "id": "rum",
+  "titel": "Förslag 5: eget rum",
+  "info": "Väggar upp till taket med glas, och samma hörnsoffa.",
+  "href": "rum.html",
+  "bild": "rum.jpg",
+  "plan": "rum-plan.jpg",
+  "innehall": [
+   "Vägg i räckets linje: tät till 87 cm, glas därifrån till taket",
+   "Glasad dörr vid öppningen, 80 cm bred",
+   "Hörnsoffa som i förslag 4, även sovplats",
+   "Utluft högt i hörnet, friskluft lågt vid dörren",
+   "Bokhylla, bord och matta"
+  ]
+ }
+]
